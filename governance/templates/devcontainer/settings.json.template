@@ -1,0 +1,19 @@
+{
+  "env": {
+    "CLAUDE_CODE_SPAWN_BACKEND": "tmux",
+    "CLAUDE_CODE_DEBUG": "0"
+  },
+  "permissions": {
+    "deny": [
+      "Read(.env)",
+      "Read(.env.*)",
+      "Read(**/secrets/*)",
+      "Read(**/*credential*)",
+      "Read(**/*.pem)",
+      "Read(**/*.key)",
+      "Read(**/*api_key*)",
+      "Read(**/*secret*)"
+    ]
+  },
+  "hooks": {}
+}

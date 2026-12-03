@@ -1,0 +1,79 @@
+#!/usr/bin/env bash
+# preflight - the single CLI entry point (one verb over the organized scripts/ tree)
+#
+# A stranger learns ONE command. Subcommands route to the canonical scripts; everything else is
+# reachable via `preflight internal <name>` so nothing is lost while the surface collapses
+#
+#   preflight prove        verify the live gate in <60s
+#   preflight doctor        health: gate state, drift, staleness, ratify queue, self-test
+#   preflight self-test     run the full assurance suite
+#   preflight gate          authorize one action JSON on stdin (the raw gate)
+#   preflight ratify        review/apply the human-ratification queue
+#   preflight council       multi-lens decision support
+#   preflight session       compile the SessionStart anti-forgetting bundle
+#   preflight ab            run the live A/B (gated vs ungated)
+#   preflight graph         rebuild the code graph
+#   preflight internal <x>  run scripts/<group>/<x>.sh (or preflight-<x>.sh) by basename
+#   preflight help|list     this help / list every available script
+set -uo pipefail
+ROOT="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
+S="$ROOT/scripts"
+
+# Prefer organized layout; fall back to a flat scripts/<name> for older installs
+find_script() {
+  local name="$1" cand
+  for cand in \
+      "$S/gate/$name" "$S/lifecycle/$name" "$S/session/$name" \
+      "$S/governance/$name" "$S/measure/$name" \
+      "$S/graph/$name" "$S/extras/$name" \
+      "$S/$name"; do
+    [ -x "$cand" ] && { printf '%s\n' "$cand"; return 0; }
+  done
+  return 1
+}
+
+# subcommand → script basename (resolved across groups)
+declare -A MAP=(
+  [prove]="preflight-prove.sh"  [doctor]="preflight-doctor.sh"  [self-test]="self-test.sh"
+  [gate]="agent-gate.sh"        [ratify]="ratify-queue.sh"      [council]="council.sh"
+  [session]="compile-session-start.sh"  [ab]="ab-live.sh"       [graph]="graphify-rebuild.sh"
+  [adopt]="preflight-adopt.sh"  [upgrade]="preflight-upgrade.sh" [rollback]="preflight-rollback.sh"
+  [snapshot]="snapshot.sh"      [promote]="memory-promote.sh"
+)
+
+usage() { sed -n '3,20p' "${BASH_SOURCE[0]}" | sed 's/^# \{0,1\}//'; }
+
+cmd="${1:-help}"; shift 2>/dev/null || true
+case "$cmd" in
+  help|-h|--help|"") usage ;;
+  list)
+    echo "Canonical verbs:"
+    for k in "${!MAP[@]}"; do
+      path="$(find_script "${MAP[$k]}" || true)"
+      printf '  %-12s → %s\n' "$k" "${path#$ROOT/}"
+    done | sort
+    echo; echo "All scripts (via 'preflight internal <name>'):"
+    find "$S" -maxdepth 2 -type f \( -name '*.sh' -o -name 'preflight' \) ! -path '*/adapters/*' \
+      | sed "s|^$S/||; s|\.sh$||; s|.*/||; s|^preflight-||" | sort -u | sed 's/^/  /' ;;
+  internal)
+    name="${1:-}"; shift 2>/dev/null || true
+    for cand_name in "$name.sh" "preflight-$name.sh" "$name"; do
+      if path="$(find_script "$cand_name")"; then
+        exec "$path" "$@"
+      fi
+    done
+    echo "preflight: no script for 'internal $name'" >&2; exit 2 ;;
+  *)
+    script="${MAP[$cmd]:-}"
+    if [ -n "$script" ]; then
+      if path="$(find_script "$script")"; then
+        exec "$path" "$@"
+      fi
+    fi
+    for cand_name in "$cmd.sh" "preflight-$cmd.sh"; do
+      if path="$(find_script "$cand_name")"; then
+        exec "$path" "$@"
+      fi
+    done
+    echo "preflight: unknown command '$cmd' (try: preflight help | preflight list)" >&2; exit 2 ;;
+esac

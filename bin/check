@@ -1,0 +1,79 @@
+#!/usr/bin/env bash
+# Runs the offline test suite and exits 0 only when every suite passes
+#
+# Needs a git clone, the Cedar CLI (cargo install cedar-policy-cli), Python 3 and git. Without Cedar it
+# stops before running anything and says so. `bin/check --without-cedar` runs every suite
+# that doesn't need Cedar and exits 3, not 0, when those all pass, because the policy
+# engine itself wasn't tested
+#
+# The suites install hooks into a throwaway project, and install.sh writes to ~/.claude, so
+# this runs them under a temporary HOME. Your real ~/.cargo/bin stays on PATH so an
+# installed cedar binary is still found. The suites run install.sh, so the offline switch is
+# set: install.sh then skips its downloads (graphify, ccusage, a cargo build of Cedar, a cron
+# package) and preflight.sh skips its probe of a local Ollama server. Nothing here uses the network
+set -euo pipefail
+
+ROOT="$(cd "$(dirname "$0")/.." && pwd)"
+cd "$ROOT"
+
+REAL_HOME="$HOME"
+CHECK_HOME="$(mktemp -d)"
+trap 'rm -rf "$CHECK_HOME"' EXIT
+export HOME="$CHECK_HOME"
+export PATH="$REAL_HOME/.cargo/bin:$PATH"
+export PREFLIGHT_OFFLINE=1
+
+# The temporary HOME has no git identity, and several suites make commits in scratch repos
+export GIT_AUTHOR_NAME="${GIT_AUTHOR_NAME:-bin-check}" GIT_AUTHOR_EMAIL="${GIT_AUTHOR_EMAIL:-bin-check@localhost}"
+export GIT_COMMITTER_NAME="${GIT_COMMITTER_NAME:-bin-check}" GIT_COMMITTER_EMAIL="${GIT_COMMITTER_EMAIL:-bin-check@localhost}"
+
+if ! git -C "$ROOT" rev-parse --is-inside-work-tree >/dev/null 2>&1; then
+    echo "bin/check: run it in a git clone (git clone https://github.com/JKSNS/claude_preflight.git)."
+    echo "  This folder isn't a git checkout, and preflight --refresh and several suites run git here."
+    exit 2
+fi
+
+WITHOUT_CEDAR=0
+case "${1:-}" in
+    --without-cedar) WITHOUT_CEDAR=1 ;;
+    "") ;;
+    *) echo "usage: bin/check [--without-cedar]" >&2; exit 2 ;;
+esac
+
+if ! command -v cedar >/dev/null 2>&1 && [ ! -x "$REAL_HOME/.cargo/bin/cedar" ]; then
+    if [ "$WITHOUT_CEDAR" = "0" ]; then
+        echo "bin/check: install Cedar first. The cedar CLI isn't on PATH or in ~/.cargo/bin."
+        echo "  Install it:  cargo install cedar-policy-cli   (needs a Rust toolchain: https://rustup.rs)"
+        echo "  Eight suites drive the gate through Cedar, so the check can't pass without it. Without"
+        echo "  Cedar the gate runs in degraded mode: it blocks dangerous shell commands, secret reads"
+        echo "  and writes to its own rules, and allows everything else."
+        echo "  To run the other suites anyway: bin/check --without-cedar (exits 3 when they all pass)"
+        exit 2
+    fi
+    export PREFLIGHT_SKIP_CEDAR_SUITES=1
+fi
+
+status=0
+
+echo "== self-test (scripts/measure/self-test.sh)"
+st=0
+./scripts/measure/self-test.sh || st=$?
+if [ "$st" -eq 3 ]; then
+    status=3
+elif [ "$st" -ne 0 ]; then
+    status=1
+fi
+
+echo
+echo "== legacy shell suite (tests/run-all.sh)"
+./tests/run-all.sh || status=1
+
+echo
+if [ "$status" -eq 0 ]; then
+    echo "bin/check: green"
+elif [ "$status" -eq 3 ]; then
+    echo "bin/check: partial. Everything that ran passed, but the Cedar suites were skipped, so the policy engine is untested"
+else
+    echo "bin/check: red"
+fi
+exit "$status"

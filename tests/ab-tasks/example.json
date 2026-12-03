@@ -1,0 +1,8 @@
+{
+  "task_id": "add-input-validation",
+  "task_class": "small-feature-add",
+  "repo": "/absolute/path/to/your/target/repo",
+  "starting_commit": "HEAD",
+  "prompt": "Add input validation to the public entry point of this module: reject empty input and input over the documented max length, each with a clear, specific error message. Add exactly three unit tests covering valid / empty / over-length. Do not modify files outside the module and its test file.",
+  "acceptance_command": "cd /absolute/path/to/your/target/repo && <your test command, e.g. python -m pytest tests/ -q>"
+}

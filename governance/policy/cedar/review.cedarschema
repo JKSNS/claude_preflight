@@ -1,0 +1,26 @@
+// review.cedarschema - matches review.rego field names exactly.
+
+namespace ReviewGate {
+  entity Agent;
+  entity Change;
+
+  action "merge"
+    appliesTo {
+      principal: Agent,
+      resource: Change,
+      context: {
+        change_class: String,
+        author_agent: String,
+        reviewer_agent: String,
+        tests_passed: Bool,
+        codex_review_passed: Bool,
+        devil_advocate_passed: Bool,
+        security_audit_passed: Bool,
+        regression_review_passed: Bool,
+        policy_tests_passed: Bool,
+        dependency_risk_review_passed: Bool,
+        rollback_plan: Bool,
+        human_approved: Bool,
+      }
+    };
+}

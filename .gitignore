@@ -1,0 +1,59 @@
+.claude_profile
+.claude_profile_env
+.claude/
+archive/snapshot-*/
+archive/fresh-*/
+staleness-report.md
+/audits/
+/.agent/
+/governance/councils/
+graphify-out/.graphify_*
+graphify-out/cache/
+graphify-out/.chunk_manifest_*
+graphify-out/.sync.lock
+graphify-out/.sync.pid
+graphify-out/sync.log
+.agent/.cross-project-ingest-acknowledged
+.agent/.last-synthesis
+.agent/.gate-approve
+**/.gate-approve
+audits/gate.log
+audits/reports/
+.agent/onboarding-answers.yaml
+.agent/refresh-*.md
+.agent/self-test.log
+.agent/codex-queue/
+.agent/sessions/*.primed
+.agent/last-session-handoff.md
+.agent/preflight-source.path
+.agent/outcomes.jsonl
+.agent/experiments/
+.agent/capability-radar.md
+.agent/graphify-model
+.agent/benchmark-*.md
+
+tests/graphify-out/
+
+tests/__pycache__/
+experiments/
+
+# --- Generated, private, or machine-local. None of this belongs in a public repo. ---
+# graphify-out/ is a generated knowledge graph: regenerate with `graphify .`, never review it.
+graphify-out/
+# memory/ is a per-user ledger of working notes. The README stays; the contents never ship.
+memory/*
+!memory/README.md
+# experiments/ is superseded prototypes and lab exhaust, kept for provenance, not for readers.
+experiments/*
+!experiments/README.md
+
+# Working-state docs. Useful to the author mid-flight, noise to a reader picking this up.
+AGENT_HANDOFF.md
+MILESTONES.md
+SECURITY.md
+
+# Session exhaust and internal lab notebooks. Not part of the published surface.
+SESSION_LOG.md
+COMPLETED.md
+PIPELINE.md
+blog-draft-*.md

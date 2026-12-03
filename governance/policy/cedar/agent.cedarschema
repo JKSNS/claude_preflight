@@ -1,0 +1,135 @@
+// agent.cedarschema - unified schema for all policy classes.
+// One namespace, one action per class, with class-specific context shape.
+// Cedar-eval.sh routes by action and transforms OPA-shape input into the
+// matching context.
+
+namespace Agent {
+  entity Caller;
+  entity Resource;
+
+  // Shell command execution. The tokenizer in cedar-eval.sh pre-computes the
+  // *_uses flags so Cedar evaluates booleans (Cedar has no regex by design).
+  action "shell"
+    appliesTo {
+      principal: Caller,
+      resource: Resource,
+      context: {
+        uses_dangerous: Bool,
+        uses_env_disclosure: Bool,
+        uses_privilege: Bool,
+        uses_package_install: Bool,
+        uses_container_control: Bool,
+        uses_cloud_cli: Bool,
+        uses_network: Bool,
+      }
+    };
+
+  // Filesystem read/write/delete. The tokenizer pre-classifies the path.
+  action "filesystem"
+    appliesTo {
+      principal: Caller,
+      resource: Resource,
+      context: {
+        op: String,
+        is_secret: Bool,
+        is_sensitive: Bool,
+        is_protected_write: Bool,
+        needs_approval: Bool,
+      }
+    };
+
+  // Outbound network. host_allowed is pre-computed against the allowlist.
+  action "network"
+    appliesTo {
+      principal: Caller,
+      resource: Resource,
+      context: {
+        host: String,
+        host_allowed: Bool,
+      }
+    };
+
+  // Secret access. Default-deny except explicit reference-only listing.
+  action "secrets"
+    appliesTo {
+      principal: Caller,
+      resource: Resource,
+      context: {
+        op: String,
+        reference_only: Bool,
+      }
+    };
+
+  // Dependency add/remove/upgrade.
+  action "dependencies"
+    appliesTo {
+      principal: Caller,
+      resource: Resource,
+      context: {
+        op: String,
+        pinned: Bool,
+        human_approved: Bool,
+      }
+    };
+
+  // Git operations.
+  action "git"
+    appliesTo {
+      principal: Caller,
+      resource: Resource,
+      context: {
+        op: String,
+        is_protected_branch: Bool,
+        force: Bool,
+        skip_hooks: Bool,
+        human_approved: Bool,
+      }
+    };
+
+  // Deployment.
+  action "deployment"
+    appliesTo {
+      principal: Caller,
+      resource: Resource,
+      context: {
+        environment: String,
+        tests_passed: Bool,
+        security_findings_open: Long,
+        rollback_plan: Bool,
+        human_approved: Bool,
+      }
+    };
+
+  // Vendor-in commit (upstream).
+  action "upstream"
+    appliesTo {
+      principal: Caller,
+      resource: Resource,
+      context: {
+        has_vendor_paths: Bool,
+        has_precompiled_binary: Bool,
+        upstream_md_touched: Bool,
+      }
+    };
+
+  // Review gate (already migrated; kept here for unified schema).
+  action "review"
+    appliesTo {
+      principal: Caller,
+      resource: Resource,
+      context: {
+        change_class: String,
+        author_agent: String,
+        reviewer_agent: String,
+        tests_passed: Bool,
+        codex_review_passed: Bool,
+        devil_advocate_passed: Bool,
+        security_audit_passed: Bool,
+        regression_review_passed: Bool,
+        policy_tests_passed: Bool,
+        dependency_risk_review_passed: Bool,
+        rollback_plan: Bool,
+        human_approved: Bool,
+      }
+    };
+}

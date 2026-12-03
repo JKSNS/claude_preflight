@@ -1,0 +1,68 @@
+# Action reversibility tiers - the agency-boundaries permission model.
+#
+# Source: Codex review during the 2026-05-15 implicit-action-gap discussion.
+# Codex's framing: "Continue acting automatically for reversible / low-risk
+# actions; ask before irreversible / costly / external / policy-sensitive
+# actions. Without that, fixing under-action can create over-action."
+#
+# Read by:
+#   - hooks/pre-tool-policy-gate.sh (when present, classifies the proposed
+#     action and consults this file before allow / require_approval)
+#   - The Continuation Contract (each "Next warranted action" should declare
+#     its tier; the contract uses this file to determine auto-continue vs
+#     pause-for-consent)
+#
+# Renewal: review every 90 days. The "examples" lists are guides, not
+# exhaustive - when an action is ambiguous, escalate one tier.
+
+tiers:
+  low:
+    description: Reversible, contained, no external state change.
+    examples:
+      - read file
+      - run test (read-only)
+      - draft text in chat (no file write)
+      - WebFetch read-only (allowlisted host)
+      - graphify graph query
+      - grep / find / ls
+    permission: auto-continue
+
+  medium:
+    description: Reversible by edit-back; affects local repo state only.
+    examples:
+      - edit a non-doctrine file (Continuation Contract field, not skipping)
+      - new file in a non-doctrine path
+      - run a script that writes to .agent/ or graphify-out/
+      - new test
+      - new skill scaffolding (additive, per class-aware-self-approve)
+    permission: auto-continue
+
+  high:
+    description: Irreversible without rollback overhead OR touches doctrine OR external state.
+    examples:
+      - git commit
+      - any policy/cedar/*.cedar change (even additive)
+      - any methodology/CONSTITUTION.md or governance/CONSTITUTION.md change
+      - npm / pip install
+      - any WebFetch POST/PUT/DELETE
+      - any change to ~/.claude/settings.json
+      - vendor-in commit (UPSTREAM.md entry required)
+    permission: pause-for-consent
+
+  critical:
+    description: External, costly, or affecting other parties.
+    examples:
+      - git push (especially to protected branches)
+      - deploy to staging or production
+      - send email / Slack / external notification
+      - delete branch
+      - delete files outside .agent/ or tmp/
+      - any irreversible third-party API call (charge a card, send a message,
+        delete a remote resource)
+      - any change that triggers a CI/CD pipeline run on shared infrastructure
+    permission: pause-for-consent-with-explicit-approval-phrase
+
+# When in doubt:
+#   - Escalate one tier
+#   - Surface the action and its tier to the human in your response
+#   - Do not collapse multiple tiers into one batch action

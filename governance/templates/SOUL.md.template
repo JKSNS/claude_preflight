@@ -1,0 +1,7 @@
+<!-- SOUL.md - agent persona for this project.
+     This file is optional. If absent, the agent uses default behavior.
+     Manage via `./scripts/extras/soul.sh set <persona>` or hand-edit.
+     Available personas: caveman concise technical debugger silly low-cortisol high-cortisol
+     Loaded by SessionStart bundle Section 0. Next session picks up changes. -->
+
+<!-- persona: none -->

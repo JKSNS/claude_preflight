@@ -1,0 +1,39 @@
+{
+  "name": "claude-preflight-dev",
+  "build": {
+    "dockerfile": "Dockerfile",
+    "context": ".",
+    "args": {
+      "USERNAME": "claude",
+      "USER_UID": "1001",
+      "USER_GID": "1001"
+    }
+  },
+  "remoteUser": "claude",
+  "workspaceFolder": "/workspace",
+  "workspaceMount": "source=${localWorkspaceFolder},target=/workspace,type=bind,consistency=cached",
+  "mounts": [
+    "source=claude-home,target=/home/claude/.claude,type=volume",
+    "source=claude-ssh,target=/home/claude/.ssh,type=volume",
+    "source=claude-gh,target=/home/claude/.config/gh,type=volume"
+  ],
+  "runArgs": ["--init"],
+  "postCreateCommand": "preflight-bootstrap --post-create",
+  "postAttachCommand": "preflight-bootstrap --hint",
+  "customizations": {
+    "vscode": {
+      "extensions": [
+        "anthropic.claude-code",
+        "ms-azuretools.vscode-docker",
+        "rust-lang.rust-analyzer",
+        "ms-python.python",
+        "yzhang.markdown-all-in-one"
+      ],
+      "settings": {
+        "terminal.integrated.defaultProfile.linux": "bash",
+        "files.eol": "\n",
+        "editor.formatOnSave": false
+      }
+    }
+  }
+}

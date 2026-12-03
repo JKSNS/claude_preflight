@@ -1,0 +1,32 @@
+{
+  "_comment": "Single canonical config. Claude for reasoning and governance; a local model for graphify extraction so the knowledge-graph pass costs nothing and needs no network. Edit freely - nothing in the policy gate reads this file.",
+  "profile_name": "default",
+  "env": {
+    "OLLAMA_HOST": "http://host.docker.internal:11434",
+    "GRAPHIFY_MODEL": "Qwen/Qwen-AgentWorld-35B-A3B",
+    "PREFLIGHT_EXTRACTION_MODEL": "Qwen/Qwen-AgentWorld-35B-A3B",
+    "PREFLIGHT_PRIMARY_MODEL": "claude-opus-5",
+    "PREFLIGHT_FAST_MODEL": "claude-sonnet-5"
+  },
+  "models": {
+    "primary": {
+      "provider": "anthropic",
+      "model": "claude-opus-5",
+      "description": "Architecture, complex reasoning, novel code design, governance"
+    },
+    "fast": {
+      "provider": "anthropic",
+      "model": "claude-sonnet-5",
+      "description": "Quick tasks, classification, triage"
+    },
+    "extraction": {
+      "provider": "local",
+      "model": "Qwen/Qwen-AgentWorld-35B-A3B",
+      "source": "https://huggingface.co/Qwen/Qwen-AgentWorld-35B-A3B",
+      "description": "Local graphify semantic extraction. No API cost, no network. Serve it however you prefer; the runtime tag depends on how you pull it."
+    }
+  },
+  "required_models": [
+    "Qwen/Qwen-AgentWorld-35B-A3B"
+  ]
+}
